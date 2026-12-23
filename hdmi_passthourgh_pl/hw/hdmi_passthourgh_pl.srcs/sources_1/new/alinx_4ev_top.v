@@ -257,7 +257,7 @@ native_vid_ila native_vid_ila_inst (
 
 // Capture the source-synchronous RX bus before forwarding it to the TX bus.
 // Resetting on MMCM lock prevents unknown/stale values during startup.
-always @(posedge VIN_CLK or negedge mmcm_locked)
+always @(posedge VIN_CLK )
 begin
     if (!mmcm_locked) begin
         vin_hs_d0   <= 1'b0;
