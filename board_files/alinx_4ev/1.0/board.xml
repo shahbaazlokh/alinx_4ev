@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<board schema_version="2.2"
+       vendor="alinx.com"
+       name="alinx_4ev"
+       display_name="ALINX 4EV Development Board"
+       url="https://www.alinx.com/"
+       preset_file="preset.xml"
+       supports_ced="false">
+  <compatible_board_revisions>
+    <revision id="0">1.0</revision>
+  </compatible_board_revisions>
+  <file_version>1.0</file_version>
+  <description>
+    Board definition for the ALINX 4EV development board using the
+    XCZU4EV-SFVC784-1-I Zynq UltraScale+ MPSoC. The pin map is based on
+    alinx_4ev_master.xdc in this repository.
+  </description>
+  <parameters>
+    <parameter name="board_family" value="ALINX 4EV" value_type="string"/>
+    <parameter name="manual_part_number" value="AXU5EV-P / AXI4EV compatible pinout" value_type="string"/>
+  </parameters>
+  <jumpers/>
+  <components>
+    <component name="part0"
+               display_name="ALINX 4EV XCZU4EV MPSoC"
+               type="fpga"
+               part_name="xczu4ev-sfvc784-1-i"
+               pin_map_file="part0_pins.xml"
+               vendor="xilinx"
+               spec_url="https://www.alinx.com/">
+      <description>
+        AMD/Xilinx Zynq UltraScale+ XCZU4EV device fitted to the ALINX 4EV
+        development board.
+      </description>
+    </component>
+  </components>
+</board>
