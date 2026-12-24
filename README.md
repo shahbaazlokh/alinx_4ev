@@ -10,17 +10,83 @@ ADV7611 video devices.
 Each project is self-contained and has its own `Makefile`, Vivado project under
 `hw/`, automation scripts under `scripts/`, and project-specific `Readme.md`.
 
-| Project | Purpose | Main hardware path / behavior |
-| --- | --- | --- |
-| [`hdmi_rx`](hdmi_rx/) | HDMI input and receiver bring-up | ADV7611 configuration, EDID support, and native `VIN_*` video output. |
-| [`hdmi_tx`](hdmi_tx/) | HDMI output reference design | 1080p color-bar generator driving the ADV7511 parallel RGB input. |
-| [`hdmi_passthourgh_pl`](hdmi_passthourgh_pl/) | HDMI repeater/pass-through | Direct ADV7611 native video to ADV7511 output, with I²C configuration for both devices. The directory spelling is retained for compatibility. |
+| Project                                        | Purpose                                     | Main hardware path / behavior                                                                                                                              |
+| ---------------------------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`hdmi_rx`](hdmi_rx/)                         | HDMI input and receiver bring-up            | ADV7611 configuration, EDID support, and native `VIN_*` video output.                                                                                    |
+| [`hdmi_tx`](hdmi_tx/)                         | HDMI output reference design                | 1080p color-bar generator driving the ADV7511 parallel RGB input.                                                                                          |
+| [`hdmi_passthourgh_pl`](hdmi_passthourgh_pl/) | HDMI repeater/pass-through                  | Direct ADV7611 native video to ADV7511 output, with I²C configuration for both devices. The directory spelling is retained for compatibility.             |
 | [`hdmi_out_pl_overlay`](hdmi_out_pl_overlay/) | HDMI output with programmable logic overlay | ADV7511 output with a 1080p color bar and selectable overlay: ROM/COE-backed `osd_display` by default, or lightweight `pl_overlay` when `USE_ROM=0`. |
-| [`ps_hello`](ps_hello/) | Zynq UltraScale+ PS base design | Minimal `design_1.bd` containing the configured Zynq UltraScale+ processing system. |
+| [`ps_hello`](ps_hello/)                       | Zynq UltraScale+ PS base design             | Minimal `design_1.bd` containing the configured Zynq UltraScale+ processing system.                                                                      |
+| [`tpg_hdmi_out`](tpg_hdmi_out/)               | Zynq UltraScale+ HDMI TPG output            | Vitis-controlled V_TPG/VTC/AXI4S video pipeline generating 1080p RGB color bars for the ADV7511 transmitter.                                             |
 
 All projects target the same `xczu4ev-sfvc784-1-i` device and use the board's
 200 MHz differential clock. HDMI projects use the ADV7511 transmitter and/or
 ADV7611 receiver as described above.
+
+The projects are independent. Build the project that matches the required
+hardware path; there is no repository-wide Vivado project or top-level build
+Makefile.
+
+## Board documentation and Vivado board definition
+
+The repository includes the English board manual [Development_board_user_guilde.md](Development_board_user_guilde.md),
+the consolidated PL constraints [alinx_4ev_master.xdc](alinx_4ev_master.xdc),
+and a Vivado board repository under [`board_files/alinx_4ev`](board_files/alinx_4ev/).
+The manual covers the FMC, PCIe, SFP, MIPI, CAN, RS-485, PL/PS DDR, M.2,
+DisplayPort, USB 3.0, Ethernet, UART, QSPI, eMMC, SD, LEDs, keys, and board
+connectors documented for the AXU5EV-P-compatible pinout.
+
+The board part is:
+
+```text
+alinx.com:alinx_4ev:part0:1.0
+```
+
+It targets `xczu4ev-sfvc784-1-i`, contains 245 PL pin mappings, and includes a
+Zynq UltraScale+ PS preset converted from
+[`tpg_hdmi_out/scripts/alinx_4ev_ps_config_default.tcl`](tpg_hdmi_out/scripts/alinx_4ev_ps_config_default.tcl).
+The preset includes PS DDR, MIO, clocks, PCIe, DisplayPort, USB, Ethernet,
+QSPI, eMMC, SD, CAN, I2C, and UART settings.
+
+### Install the board repository
+
+In Vivado 2025.1, open **Tools > Settings > Vivado > Board Repositories** and
+add the repository's `board_files` directory:
+
+```text
+/media/shahbaaz/xpg_s70_nvme/my_github/alinx_4ev/board_files
+```
+
+Alternatively, use the Tcl console:
+
+```tcl
+set repo [file normalize "/absolute/path/to/alinx_4ev/board_files"]
+set_param board.repoPaths [list $repo]
+get_board_parts *alinx_4ev*
+```
+
+For a new project, select **ALINX 4EV Development Board**. For an existing
+project, associate the board before creating or configuring the PS IP:
+
+```tcl
+set_property board_part_repo_paths [list $repo] [current_project]
+set_property board_part alinx.com:alinx_4ev:part0:1.0 [current_project]
+```
+
+When customizing `zynq_ultra_ps_e`, use **Apply Board Preset** to apply the
+ALINX 4EV PS settings. Keep the project-specific XDC files: the board
+definition does not replace package-pin, I/O-standard, timing, PL DDR4, GT, or
+transceiver constraints, nor does it create and connect a complete PS block
+design by itself.
+
+Validate the board package with:
+
+```bash
+vivado -mode batch -source scripts/validate_alinx_4ev_board.tcl
+```
+
+The detailed board-repository instructions are in
+[`board_files/alinx_4ev/README.md`](board_files/alinx_4ev/README.md).
 
 ## Requirements
 
@@ -38,7 +104,7 @@ necessary with `VIVADO=/path/to/vivado`.
 Run commands from the selected project directory, not from the repository root:
 
 ```bash
-cd hdmi_out_pl_overlay
+cd hdmi_tx                 # or hdmi_rx, hdmi_passthourgh_pl, hdmi_out_pl_overlay, ps_hello
 make clean_hw       # Remove generated Vivado state
 make build_hw       # Run implementation, generate the bitstream, export XSA
 make open_hw        # Open the project in Vivado GUI mode
@@ -50,6 +116,22 @@ that export one, an XSA under `xsa/`. Consult the project README for exact
 output names, top-level ports, clocking, and hardware behavior. For example,
 the overlay project exports `xsa/alinx_4ev_top.xsa` and generates its bitstream
 under `hw/hdmi_out_pl_overlay.runs/impl_1/`.
+
+The `tpg_hdmi_out` project has an additional software flow:
+
+```bash
+cd tpg_hdmi_out
+make                         # clean HW/SW, build HW, then build SW
+make clean_sw                # remove generated Vitis workspace content
+make build_sw                # build the bare-metal TPG/VTC application
+make open_vitis_workspace    # open sw/vitis_workspace in Vitis
+```
+
+Its maintained application source is [`tpg_hdmi_out/sw/src/`](tpg_hdmi_out/sw/src/);
+the generated workspace is intentionally ignored by Git. The resulting ELF is
+`tpg_hdmi_out/sw/vitis_workspace/hello_world/build/hello_world.elf`. See the
+[TPG project README](tpg_hdmi_out/Readme.md) and
+[software README](tpg_hdmi_out/sw/README.md) for the complete flow.
 
 ## Verification and Contributions
 
