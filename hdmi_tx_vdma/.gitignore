@@ -1,0 +1,31 @@
+# Vivado generated state and build outputs
+.Xil/
+*.cache/
+*.gen/
+*.hw/
+*.ip_user_files/
+*.runs/
+*.sim/
+*.jou
+*.log
+vivado_pid*.str
+
+# Exported hardware and generated software workspace
+xsa/
+sw/vitis_workspace/*
+!sw/vitis_workspace/.gitkeep
+!sw/vitis_workspace/.gitignore
+sw/test_workspace/
+sw/.vitis_data/
+
+# Vitis/XSCT generated state
+.metadata/
+.settings/
+Debug/
+Release/
+
+# Operating-system/editor files
+.DS_Store
+*~
+__pycache__/
+*.py[cod]
