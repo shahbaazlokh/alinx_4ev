@@ -1,0 +1,23 @@
+# Vivado generated state and build outputs
+.Xil/
+.vivado-ai/
+*.cache/
+*.gen/
+*.hw/
+*.ip_user_files/
+*.runs/
+*.sim/
+*.jou
+*.log
+vivado_pid*.str
+
+# Exported hardware platforms
+xsa/
+
+# Generated Vitis workspace; preserve only the source-control marker.
+sw/vitis_workspace/*
+!sw/vitis_workspace/.gitkeep
+
+# Operating-system/editor files
+.DS_Store
+*~

@@ -20,6 +20,7 @@ Each project is self-contained and has its own `Makefile`, Vivado project under
 | [`tpg_hdmi_out`](tpg_hdmi_out/)               | Zynq UltraScale+ HDMI TPG output            | Vitis-controlled V_TPG/VTC/AXI4S video pipeline generating 1080p RGB color bars for the ADV7511 transmitter.                                             |
 | [`hdmi_tx_vdma`](hdmi_tx_vdma/)               | HDMI output with PS DDR-backed VDMA         | AXI VDMA read path from three PS DDR frame buffers through AXI4-Stream video, VTC, fixed MMCME4_ADV video clock, and ADV7511 parallel HDMI output.       |
 | [`hdmi_passthrough_vdma`](hdmi_passthrough_vdma/) | HDMI passthrough with PS DDR-backed VDMA  | HDMI input-to-DDR-to-output pipeline with EDID, fixed `MMCME4_ADV` video clock, and a standalone Vitis application.                                  |
+| [`hdmi_passthrough_framebuf`](hdmi_passthrough_framebuf/) | HDMI passthrough with video framebuffer IP | HDMI input-to-DDR-to-output pipeline using `v_frmbuf_wr` and `v_frmbuf_rd`, RGB8 at 1 PPC and 1920x1080, with fixed video clock and standalone Vitis support. |
 
 All projects target the same `xczu4ev-sfvc784-1-i` device and use the board's
 200 MHz differential clock. HDMI projects use the ADV7511 transmitter and/or
@@ -231,6 +232,41 @@ The software sources for this flow are in
 [`hdmi_passthrough_vdma/sw/src/`](hdmi_passthrough_vdma/sw/src/), and the
 resulting application ELF is written to
 `hdmi_passthrough_vdma/sw/vitis_workspace/hdmi_passthrough/build/hdmi_passthrough.elf`.
+
+### HDMI passthrough framebuffer project
+
+[`hdmi_passthrough_framebuf`](hdmi_passthrough_framebuf/) provides the same
+HDMI input-to-PS-DDR-to-output function using the Xilinx video framebuffer
+writer and reader IP instead of AXI VDMA:
+
+```text
+ADV7611 -> v_vid_in_axi4s -> v_frmbuf_wr -> PS DDR
+PS DDR -> v_frmbuf_rd -> v_axi4s_vid_out -> ADV7511
+```
+
+The framebuffer IP is configured for 1920×1080 progressive RGB, 8 bits per
+component, and one pixel per clock. The top-level `MMCME4_ADV` generates the
+148.571 MHz video clock, while AXI clock converters bridge the PS control clock
+to the video-clocked framebuffer control interfaces. The bare-metal application
+programs the low-level `xv_frmbufrd.h` and `xv_frmbufwr.h` register APIs for
+width, height, stride, RGB8 format, DDR frame-buffer address, and auto-restart.
+
+The HDMI I²C and EDID arrangement is unchanged: PS I²C0 configures the
+ADV7511, PS I²C1 configures the ADV7611, AXI GPIO controls the HDMI reset, and
+the separate top-level EDID EEPROM is clocked by the PS 100 MHz `FCLK0`. The
+project hardware and software have been tested on the ALINX 4EV board.
+
+Build it from its own directory:
+
+```bash
+cd hdmi_passthrough_framebuf
+make clean_hw clean_sw
+make build_hw
+make build_sw
+```
+
+Its generated application ELF is written to
+`hdmi_passthrough_framebuf/sw/vitis_workspace/hdmi_passthrough_framebuf/build/hdmi_passthrough_framebuf.elf`.
 
 ## Verification and Contributions
 
