@@ -93,22 +93,28 @@ The detailed board-repository instructions are in
 
 - ALINX 4EV board (`xczu4ev-sfvc784-1-i`)
 - AMD/Xilinx Vivado 2025.1
+- AMD/Xilinx Vitis 2025.1 for `tpg_hdmi_out` and `hdmi_tx_vdma`
 - GNU Make and Bash
 - A valid Vivado license and sufficient disk space for synthesis and
   implementation output
 
-The Makefiles default to a local Vivado installation path. Override it when
-necessary with `VIVADO=/path/to/vivado`.
+The project Makefiles resolve `vivado` and `vitis` from `PATH`, so no
+machine-specific installation path is stored in the repository. Override the
+executables when necessary with `VIVADO=/path/to/vivado` or
+`VITIS=/path/to/Vitis/bin/vitis`.
 
 ## Build a Project
 
 Run commands from the selected project directory, not from the repository root:
 
 ```bash
-cd hdmi_tx                 # or hdmi_rx, hdmi_passthourgh_pl, hdmi_out_pl_overlay, ps_hello, hdmi_tx_vdma
-make clean_hw       # Remove generated Vivado state
-make build_hw       # Run implementation, generate the bitstream, export XSA
-make open_hw        # Open the project in Vivado GUI mode
+cd hdmi_tx                 # choose one project directory
+make                      # Build the project (hardware, then software where supported)
+make help                 # Show targets for this project
+make clean                # Remove generated project state
+make clean_hw             # Remove generated Vivado state and XSA
+make build_hw             # Run implementation, generate the bitstream, export XSA
+make open_hw              # Open the project in Vivado GUI mode
 ```
 
 Use `JOBS=8 make build_hw` to change Vivado's implementation parallelism.
@@ -122,10 +128,17 @@ The `tpg_hdmi_out` project has an additional software flow:
 
 ```bash
 cd tpg_hdmi_out
-make                         # clean HW/SW, build HW, then build SW
-make clean_sw                # remove generated Vitis workspace content
 make build_sw                # build the bare-metal TPG/VTC application
+make clean_sw                # remove generated Vitis workspace content
 make open_vitis_workspace    # open sw/vitis_workspace in Vitis
+```
+
+The same software targets are available in `hdmi_tx_vdma`. Both projects use
+their project-local `sw/scripts/build_vitis.sh`, which invokes `vitis` from
+`PATH` by default or the executable supplied through `VITIS`:
+
+```bash
+VITIS=/path/to/Vitis/bin/vitis make build_sw
 ```
 
 Its maintained application source is [`tpg_hdmi_out/sw/src/`](tpg_hdmi_out/sw/src/);
