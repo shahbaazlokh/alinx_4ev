@@ -1,0 +1,19 @@
+# Vivado generated state and build outputs
+.Xil/
+.vivado-ai/
+*.cache/
+*.gen/
+*.hw/
+*.ip_user_files/
+*.runs/
+*.sim/
+*.jou
+*.log
+vivado_pid*.str
+
+# Exported hardware platforms
+xsa/
+
+# Operating-system/editor files
+.DS_Store
+*~

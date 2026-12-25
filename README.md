@@ -19,6 +19,7 @@ Each project is self-contained and has its own `Makefile`, Vivado project under
 | [`ps_hello`](ps_hello/)                       | Zynq UltraScale+ PS base design             | Minimal `design_1.bd` containing the configured Zynq UltraScale+ processing system.                                                                      |
 | [`tpg_hdmi_out`](tpg_hdmi_out/)               | Zynq UltraScale+ HDMI TPG output            | Vitis-controlled V_TPG/VTC/AXI4S video pipeline generating 1080p RGB color bars for the ADV7511 transmitter.                                             |
 | [`hdmi_tx_vdma`](hdmi_tx_vdma/)               | HDMI output with PS DDR-backed VDMA         | AXI VDMA read path from three PS DDR frame buffers through AXI4-Stream video, VTC, fixed MMCME4_ADV video clock, and ADV7511 parallel HDMI output.       |
+| [`hdmi_passthrough_vdma`](hdmi_passthrough_vdma/) | HDMI passthrough with PS DDR-backed VDMA  | HDMI input-to-DDR-to-output pipeline with EDID, fixed `MMCME4_ADV` video clock, and a standalone Vitis application.                                  |
 
 All projects target the same `xczu4ev-sfvc784-1-i` device and use the board's
 200 MHz differential clock. HDMI projects use the ADV7511 transmitter and/or
@@ -93,7 +94,8 @@ The detailed board-repository instructions are in
 
 - ALINX 4EV board (`xczu4ev-sfvc784-1-i`)
 - AMD/Xilinx Vivado 2025.1
-- AMD/Xilinx Vitis 2025.1 for `tpg_hdmi_out` and `hdmi_tx_vdma`
+- AMD/Xilinx Vitis 2025.1 for `tpg_hdmi_out`, `hdmi_tx_vdma`, and
+  `hdmi_passthrough_vdma`
 - GNU Make and Bash
 - A valid Vivado license and sufficient disk space for synthesis and
   implementation output
@@ -168,6 +170,67 @@ Use `make clean_hw clean_sw` before preparing a source-only commit. Detailed
 hardware and software instructions are available in the
 [HDMI TX VDMA README](hdmi_tx_vdma/Readme.md) and
 [software README](hdmi_tx_vdma/sw/README.md).
+
+The `hdmi_passthrough_vdma` project includes the local custom IP repository
+under `hw/repo/`:
+
+```bash
+cd hdmi_passthrough_vdma
+make build_hw
+make open_hw
+make build_sw
+```
+
+The standalone Vitis application is maintained under
+`hdmi_passthrough_vdma/sw/` and uses the project-local `build_sw` flow. The
+software build reuses the repository's Vitis Python/shell flow used by
+`hdmi_tx_vdma`, with project-specific XSA and application names.
+
+### HDMI passthrough video pipeline
+
+The project moves a 24-bit RGB video stream through PS DDR so the input and
+output can run through independent AXI4-Stream clock domains:
+
+```text
+HDMI input pins
+    │  ADV7611 parallel video + HDMI_IN_CLK
+    ▼
+v_vid_in_axi4s ──► axi_vdma_in (S2MM) ──► PS DDR frame buffers
+                                      │
+PS DDR frame buffers ◄── axi_vdma_out (MM2S) ◄──┘
+    ▼
+v_axi4s_vid_out ──► HDMI output pins + HDMI_OUT_CLK
+```
+
+The top-level `MMCME4_ADV` converts the 200 MHz board clock to approximately
+148.571 MHz for the output video clock and the output VTC. The VTC input side
+detects the incoming timing, while the output VTC generates 1920×1080
+progressive timing. The software configures three circular RGB frame buffers
+in PS DDR and starts both VDMA channels; the captured frames are then read
+back to the HDMI transmitter.
+
+### HDMI I²C configuration and EDID
+
+The bare-metal application configures the two HDMI devices through the PS I²C
+controllers:
+
+- PS I²C0 configures the ADV7511 HDMI transmitter on
+  `HDMI_OUT_I2C_SCL_IO`/`HDMI_OUT_I2C_SDA_IO`.
+- PS I²C1 configures the ADV7611 HDMI receiver on
+  `HDMI_IN_I2C_SCL_IO`/`HDMI_IN_I2C_SDA_IO`.
+- The application also drives the HDMI reset output through the AXI GPIO
+  peripheral before programming the devices.
+
+The EDID EEPROM is a separate top-level I²C slave on `EDID_SCL` and `EDID_SDA`.
+It is instantiated outside the block design and is clocked from the Zynq PS
+100 MHz `FCLK0` domain. The EEPROM presents the board's display capabilities
+to the HDMI source, allowing the ADV7611 input link to be established with the
+expected video format.
+
+The software sources for this flow are in
+[`hdmi_passthrough_vdma/sw/src/`](hdmi_passthrough_vdma/sw/src/), and the
+resulting application ELF is written to
+`hdmi_passthrough_vdma/sw/vitis_workspace/hdmi_passthrough/build/hdmi_passthrough.elf`.
 
 ## Verification and Contributions
 
