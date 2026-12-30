@@ -1,0 +1,35 @@
+# Vivado generated state and build outputs
+.Xil/
+.vivado-ai/
+*.cache/
+*.gen/
+*.hw/
+*.ip_user_files/
+*.runs/
+*.sim/
+*.jou
+*.log
+vivado_pid*.str
+
+# Exported hardware platforms
+xsa/
+
+# Generated Vitis workspace; preserve only the source-control marker.
+sw/vitis_workspace/*
+!sw/vitis_workspace/.gitkeep
+
+# Operating-system/editor files
+.DS_Store
+*~
+
+# This BD writes generated targets alongside its .bd and .xci sources.
+**/bd/design_1/*.bxml
+**/bd/design_1/*_ooc.xdc
+**/bd/design_1/hdl/
+**/bd/design_1/sim/
+**/bd/design_1/synth/
+**/bd/design_1/hw_handoff/
+**/bd/design_1/ipshared/
+**/bd/design_1/ip/*/*
+!**/bd/design_1/ip/*/*.xci
+hw/*.srcs/utils_1/imports/synth_1/*.dcp
