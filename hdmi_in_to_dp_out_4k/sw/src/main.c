@@ -336,7 +336,7 @@ int main(void)
                        XVPROCSS_TOPOLOGY_SCALER_ONLY);
     if (status != XST_SUCCESS) goto scaler_failed;
 
-    /* Match the FP2 settling interval before programming the output VTC. */
+    /* Allow two seconds for the VPSS blocks to settle before programming the output VTC. */
     sleep(2);
     xil_printf("[4/9] Output VTC generator\r\n");
     status = configure_output_vtc();
@@ -360,7 +360,7 @@ int main(void)
     status = scaler_stream(rows, cols);
     if (status != XST_SUCCESS) goto scaler_failed;
 
-    /* DmaStart writes VSIZE, the transfer trigger in the FP2 example. */
+    /* DmaStart writes VSIZE to trigger each VDMA transfer. */
     xil_printf("[8/9] Start capture CSC, S2MM, MM2S, display CSC and scaler\r\n");
     XVprocSs_Start(&CaptureCsc);
     status = XAxiVdma_DmaStart(&VdmaIn, XAXIVDMA_WRITE);

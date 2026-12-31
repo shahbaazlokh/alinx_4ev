@@ -23,12 +23,6 @@ run `make clean_sw build_sw` to recreate the platform. The default
 `make` target builds hardware and software. Open the project with
 `make open_hw` or `make open_vitis_workspace`. Use `VIVADO=/path/to/vivado make build_hw`
 to select the executable. The project uses stock Vivado IP and local RTL.
-It follows the FP2 `sbs_x1_hdmi_vdma` VPSS and AXI subset converter
-configuration and the ALINX `hdmi_in_to_dp_out` board connections.
-The PS live video connections follow the
-[KV260 4K TPG reference](https://www.hackster.io/nikilthapa/4k-tpg-video-streaming-in-kria-kv260-baremetal-part-1-c0c9d6).
-The ALINX design uses a scaled HDMI stream as the source. No reference
-tree is required to build.
 
 | Artifact | Path |
 | --- | --- |
@@ -117,7 +111,7 @@ workspace and links the ELF at
 | 8 | Start capture CSC, S2MM, MM2S, display CSC and scaler in order |
 | 9 | PS DisplayPort live RGB input and hot-plug handling |
 
-The app uses the FP2 reference functions `rgb_yuv_stream(rows, cols)`,
+The app configures the video streams with `rgb_yuv_stream(rows, cols)`,
 `yuv_rgb_stream(rows, cols)` and `scaler_stream(rows, cols)`. All three
 receive the full 1080 rows and 1920 columns because this design has a
 single scaler. Each calls `XVprocSs_Stop`, `XVprocSs_SetVidStreamIn`,
@@ -125,9 +119,9 @@ single scaler. Each calls `XVprocSs_Stop`, `XVprocSs_SetVidStreamIn`,
 The CSCs use the Vitis 2025.1 driver default BT.601 coefficients.
 
 The driver starts CSC-only and scaler-only cores during subsystem
-configuration. Stage 8 also issues the explicit `XVprocSs_Start` calls
-from the reference. The two `XAxiVdma_DmaStart` calls trigger the VSIZE
-writes after both channels and the downstream streams are configured.
+configuration. Stage 8 explicitly calls `XVprocSs_Start` for each VPSS.
+The two `XAxiVdma_DmaStart` calls write VSIZE after both channels and
+the downstream streams are configured.
 
 Vitis 2025.1 generates an unsized `subcoreRepo` array in the SDT VPSS
 driver. GCC allocates only one entry. The app build compiles a local
@@ -138,9 +132,6 @@ installed driver remain unchanged.
 At **1 PPC UHD30**, each active line takes 3840 AXI transfers.
 The VTC uses 4400 clocks per line and 2250 lines per frame, with HSYNC
 at 4016–4104 and VSYNC at 2167–2177. The native pixel clock is 297 MHz.
-
-The `xv_procss_example` and `xv_procss_example_1` workspace examples are optional and
-preserved by `make clean_sw`.
 
 ## Hardware validation
 
