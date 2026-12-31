@@ -18,6 +18,7 @@ Each project is self-contained and has its own `Makefile`, Vivado project under
 | [`hdmi_out_pl_overlay`](hdmi_out_pl_overlay/) | HDMI output with programmable logic overlay | ADV7511 output with a 1080p color bar and selectable overlay: ROM/COE-backed `osd_display` by default, or lightweight `pl_overlay` when `USE_ROM=0`. |
 | [`ps_hello`](ps_hello/)                       | Zynq UltraScale+ PS base design             | Minimal `design_1.bd` containing the configured Zynq UltraScale+ processing system.                                                                      |
 | [`ps_display_port`](ps_display_port/)         | PS DisplayPort output                       | Standalone Cortex-A53 app drives a 1080p60 red and green test pattern through PS DPDMA and dual-lane DisplayPort. |
+| [`dp_tpg_gfx`](dp_tpg_gfx/) | 4K30 test pattern to PS DisplayPort | [Tested on the ALINX 4EV](dp_tpg_gfx/Readme.md#hardware-validation). AXI VDMA writes the 2 PPC test pattern to PS DDR. DPDMA displays the RGBA8888 frame over two HBR2 lanes at 3840×2160p30. |
 | [`hdmi_in_to_dp_out`](hdmi_in_to_dp_out/) | HDMI input to PS DisplayPort | ADV7611 input through AXI VDMA and DDR to the PS live video interface at 1080p60, with a standalone Cortex-A53 app. |
 | [`hdmi_in_to_dp_out_4k`](hdmi_in_to_dp_out_4k/) | FHD HDMI to UHD DisplayPort with bare-metal app | [Tested on the ALINX 4EV](hdmi_in_to_dp_out_4k/Readme.md#hardware-validation). The 1 PPC pipeline stores packed YUV 4:2:2 in DDR and scales 1080p60 HDMI input for 3840×2160p30 output over two HBR2 lanes. |
 | [`tpg_hdmi_out`](tpg_hdmi_out/)               | Zynq UltraScale+ HDMI TPG output            | Vitis-controlled V_TPG/VTC/AXI4S video pipeline generating 1080p RGB color bars for the ADV7511 transmitter.                                             |
@@ -25,9 +26,9 @@ Each project is self-contained and has its own `Makefile`, Vivado project under
 | [`hdmi_passthrough_vdma`](hdmi_passthrough_vdma/) | HDMI passthrough with PS DDR-backed VDMA  | HDMI input-to-DDR-to-output pipeline with EDID, fixed `MMCME4_ADV` video clock, and a standalone Vitis application.                                  |
 | [`hdmi_passthrough_framebuf`](hdmi_passthrough_framebuf/) | HDMI passthrough with video framebuffer IP | HDMI input-to-DDR-to-output pipeline using `v_frmbuf_wr` and `v_frmbuf_rd`, RGB8 at 1 PPC and 1920x1080, with fixed video clock and standalone Vitis support. |
 
-All projects target the same `xczu4ev-sfvc784-1-i` device and use the board's
-200 MHz differential clock. HDMI projects use the ADV7511 transmitter and/or
-ADV7611 receiver as described above.
+All projects target the same `xczu4ev-sfvc784-1-i` device. Depending on the
+design, PL clocks come from the PS or the board's 200 MHz differential clock.
+HDMI projects use the ADV7511 transmitter and/or ADV7611 receiver as described above.
 
 The projects are independent. Build the project that matches the required
 hardware path; there is no repository-wide Vivado project or top-level build
